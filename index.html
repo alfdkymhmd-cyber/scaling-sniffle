@@ -1,0 +1,2752 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سجل الديون</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --primary: #1e4d7b;
+      --primary-light: #eaf2fa;
+      --line: #94a3b8;
+      --line-soft: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --paper: #fcfcfd;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px 14px;
+    }
+
+    .container {
+      max-width: 940px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), #2563eb);
+      color: #ffffff;
+      padding: 22px 24px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 20px rgba(30, 77, 123, 0.14);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #dbeafe;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    .people-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 190px;
+      padding: 10px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .backup-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .backup-status {
+      font-size: 0.86rem;
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .add-person-panel {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .add-person-panel.open {
+      display: block;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .form-field input,
+    .form-field select {
+      padding: 9px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #ffffff;
+      outline: none;
+    }
+
+    .form-field input:focus,
+    .form-field select:focus {
+      border-color: var(--primary);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .summary-box-label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .summary-box-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .summary-box-val.due {
+      color: var(--danger);
+    }
+
+    @media (max-width: 680px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .list-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .list-header-row .section-title {
+      margin-bottom: 0;
+    }
+
+    .filter-sort-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-select {
+      padding: 7px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-family: inherit;
+      font-weight: 600;
+      color: var(--text);
+      background: #f8fafc;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .filter-select:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .people-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .person-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .person-btn {
+      flex: 1;
+      text-align: right;
+      background: var(--surface);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 1.02rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .person-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .person-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .del-person-btn {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      padding: 0 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .confirm-bar {
+      background: var(--danger-bg);
+      border: 1px solid #fca5a5;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .confirm-yes {
+      background: var(--danger);
+      color: #ffffff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .confirm-no {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .detail-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .detail-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .save-status {
+      font-size: 0.84rem;
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .ledger-sheet {
+      background: var(--paper);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    .ledger-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #f1f5f9;
+      border-bottom: 2px solid var(--primary);
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .pages-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-tab-btn {
+      background: #ffffff;
+      color: var(--primary);
+      border: 1px solid #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .page-tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .add-page-btn {
+      background: #e0f2fe;
+      color: var(--primary);
+      border: 1px dashed var(--primary);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .ledger-header-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 2px solid var(--primary);
+      background: #ffffff;
+    }
+
+    .ledger-header-cell {
+      padding: 8px 10px;
+      border-left: 1.5px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ledger-header-cell:last-child {
+      border-left: none;
+    }
+
+    .ledger-header-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-align: center;
+      border-bottom: 1px solid var(--line-soft);
+      padding-bottom: 3px;
+    }
+
+    .ledger-header-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      font-family: inherit;
+      padding: 3px 4px;
+      outline: none;
+    }
+
+    .ledger-header-input:focus {
+      background: var(--primary-light);
+      border-radius: 4px;
+    }
+
+    .request-inline {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .currency-inline {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--primary);
+      padding: 2px 4px;
+    }
+
+    .ledger-halves {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .ledger-half:first-child {
+      border-left: 2px solid var(--primary);
+    }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .ledger-table th {
+      background: #f8fafc;
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 7px 4px;
+      border-bottom: 1.5px solid var(--primary);
+      border-left: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .ledger-table th:last-child {
+      border-left: none;
+    }
+
+    .ledger-table td {
+      border-bottom: 1px solid var(--line-soft);
+      border-left: 1px solid var(--line);
+      padding: 0;
+      height: 30px;
+    }
+
+    .ledger-table td:last-child {
+      border-left: none;
+    }
+
+    .col-seq {
+      width: 34px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: #f8fafc;
+    }
+
+    .ledger-table th:nth-child(2),
+    .ledger-table td:nth-child(2) {
+      width: 28%;
+    }
+
+    .ledger-table th:nth-child(3),
+    .ledger-table td:nth-child(3) {
+      width: 24%;
+    }
+
+    .cell-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 4px 6px;
+      font-size: 0.86rem;
+      font-family: inherit;
+      color: var(--text);
+      text-align: center;
+      outline: none;
+    }
+
+    .cell-input:focus {
+      background: #eef6ff;
+    }
+
+    .cell-input[readonly] {
+      color: #475569;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    tr.row-locked td:not(.col-seq):not(.col-lock) {
+      background: #f8fafc;
+    }
+
+    .col-lock {
+      width: 62px;
+      text-align: center;
+      padding: 2px !important;
+    }
+
+    .lock-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .del-row-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .del-row-btn:hover {
+      background: #fee2e2;
+    }
+
+    .lock-btn {
+      width: 30px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid;
+      font-size: 0.82rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .lock-btn.locked {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #dc2626;
+    }
+
+    .lock-btn.unlocked {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #16a34a;
+    }
+
+    .totals-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 2px solid var(--primary);
+      background: #f8fafc;
+    }
+
+    .total-box {
+      padding: 12px 10px;
+      text-align: center;
+      border-left: 1.5px solid var(--line-soft);
+    }
+
+    .total-box:last-child {
+      border-left: none;
+    }
+
+    .total-label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .total-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .total-value.paid {
+      color: var(--success);
+    }
+
+    .total-value.remaining-zero {
+      color: var(--success);
+    }
+
+    .total-value.remaining-due {
+      color: var(--danger);
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .del-page-btn {
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .del-page-btn:hover {
+      background: #fee2e2;
+    }
+
+    .btn-toggle-active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .quick-entry-bar {
+      background: #ffffff;
+      border: 1px solid var(--line-soft);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .quick-entry-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .quick-entry-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .quick-entry-input {
+      padding: 8px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #f8fafc;
+      outline: none;
+      width: 100%;
+    }
+
+    .quick-entry-input:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .backup-reminder-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .backup-reminder-bar.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .backup-reminder-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .backup-text-panel {
+      margin-top: 10px;
+      margin-bottom: 14px;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+    }
+
+    .backup-text-panel p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .backup-textarea {
+      width: 100%;
+      min-height: 110px;
+      padding: 8px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      direction: ltr;
+      text-align: left;
+      background: #ffffff;
+      color: var(--text);
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+
+    .backup-panel-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .empty-half-msg {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 14px 8px !important;
+    }
+
+    @media (max-width: 680px) {
+      .quick-entry-form {
+        grid-template-columns: 1fr 1fr;
+      }
+      .quick-entry-form button {
+        grid-column: span 2;
+      }
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .header-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .icon-tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .icon-tool-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    .icon-tool-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .icon-tool-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .activity-log-panel {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .activity-log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .activity-person-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      text-align: right;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .activity-person-btn:hover {
+      border-color: var(--primary);
+      background: #f0f7ff;
+    }
+
+    .activity-item {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .activity-time {
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .print-options-panel {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .print-options-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .print-checklist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .print-check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .print-area {
+      display: none;
+    }
+
+    .print-person-sheet {
+      border: 2px solid #1e3a5f;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 20px;
+      page-break-after: always;
+      background: #ffffff;
+    }
+
+    .print-person-sheet:last-child {
+      page-break-after: auto;
+    }
+
+    .print-person-header {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      border-bottom: 2px solid #1e3a5f;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .print-person-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+    }
+
+    .print-person-table th,
+    .print-person-table td {
+      border: 1px solid #94a3b8;
+      padding: 5px 8px;
+      text-align: center;
+    }
+
+    .print-person-table th {
+      background: #f1f5f9;
+      color: #1e3a5f;
+    }
+
+    .print-person-totals {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding-top: 6px;
+      border-top: 1.5px solid #cbd5e1;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      body.printing-custom .container {
+        display: none !important;
+      }
+      body.printing-custom #printArea {
+        display: block !important;
+      }
+      header,
+      #peopleView,
+      .detail-topbar,
+      #quickEntryBar,
+      #deletePageConfirmBox,
+      .add-page-btn,
+      .del-page-btn,
+      .page-tab-btn:not(.active),
+      .col-lock {
+        display: none !important;
+      }
+      .container {
+        max-width: 100%;
+      }
+      .ledger-sheet {
+        box-shadow: none;
+        border: 1.5px solid var(--primary);
+      }
+    }
+
+    @media (max-width: 680px) {
+      body {
+        padding: 12px 6px 40px;
+      }
+      .card {
+        padding: 14px 12px;
+      }
+      .ledger-half {
+        overflow-x: auto;
+      }
+      .col-seq {
+        width: 26px;
+        font-size: 0.72rem;
+      }
+      .col-lock {
+        width: 54px;
+      }
+      .lock-btn {
+        width: 24px;
+        height: 22px;
+        font-size: 0.75rem;
+      }
+      .del-row-btn {
+        width: 22px;
+        height: 22px;
+        font-size: 0.8rem;
+      }
+      .ledger-table th {
+        font-size: 0.76rem;
+        padding: 6px 2px;
+      }
+      .ledger-table td {
+        height: 34px;
+      }
+      .cell-input {
+        padding: 4px 2px;
+        font-size: 0.82rem;
+      }
+      .ledger-table th:nth-child(2),
+      .ledger-table td:nth-child(2) {
+        width: 26%;
+      }
+      .ledger-table th:nth-child(3),
+      .ledger-table td:nth-child(3) {
+        width: 22%;
+      }
+      .ledger-header-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .ledger-header-cell {
+        border-bottom: 1px solid var(--line-soft);
+      }
+      .ledger-halves {
+        grid-template-columns: 1fr;
+      }
+      .ledger-half:first-child {
+        border-left: none;
+        border-bottom: 2px solid var(--primary);
+      }
+      .totals-bar {
+        grid-template-columns: 1fr;
+      }
+      .total-box {
+        border-left: none;
+        border-bottom: 1px solid var(--line-soft);
+      }
+      .total-box:last-child {
+        border-bottom: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-row">
+        <div>
+          <h1>سجل الديون</h1>
+          <p>إدارة الأشخاص، تعدد الصفحات، النسخ الاحتياطي، وكشف الحساب السريع</p>
+        </div>
+        <div class="header-tools">
+          <button type="button" id="undoBtn" class="icon-tool-btn" title="تراجع" aria-label="تراجع" disabled>
+            <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            <span>تراجع</span>
+          </button>
+          <button type="button" id="redoBtn" class="icon-tool-btn" title="إعادة" aria-label="إعادة" disabled>
+            <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+            <span>إعادة</span>
+          </button>
+          <button type="button" id="openActivityLogBtn" class="icon-tool-btn" title="سجل التغييرات" aria-label="سجل التغييرات">
+            <svg viewBox="0 0 24 24"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+            <span>سجل التغييرات</span>
+          </button>
+          <button type="button" id="openPrintPanelBtn" class="icon-tool-btn" title="طباعة / PDF" aria-label="طباعة أو حفظ PDF">
+            <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span>طباعة / PDF</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="activityLogPanel" class="activity-log-panel hidden">
+      <div class="activity-log-header">
+        <strong id="activityLogTitle" style="color: var(--primary); font-size: 0.94rem;">سجل التغييرات (اختر اسماً لعرض إجراءاته)</strong>
+        <div class="backup-panel-actions">
+          <button type="button" id="activityBackBtn" class="btn-outline hidden">← كل الأسماء</button>
+          <button type="button" id="clearActivityLogBtn" class="btn-outline">مسح السجل</button>
+          <button type="button" id="closeActivityLogBtn" class="btn-outline">إغلاق</button>
+        </div>
+      </div>
+      <div id="activityLogList" class="activity-list"></div>
+    </div>
+
+    <div id="printOptionsPanel" class="print-options-panel hidden">
+      <div class="print-options-title">خيارات الطباعة / حفظ PDF</div>
+      <div class="backup-panel-actions">
+        <button type="button" id="printAllBtn" class="btn-primary">تصدير جميع الأسماء مع بياناتها</button>
+        <button type="button" id="toggleSelectPrintBtn" class="btn-outline">تصدير أسماء محددة</button>
+        <button type="button" id="closePrintPanelBtn" class="btn-outline">إغلاق</button>
+      </div>
+      <div id="printSelectSection" class="hidden">
+        <div id="printChecklist" class="print-checklist"></div>
+        <button type="button" id="printSelectedBtn" class="btn-primary">طباعة / PDF للأسماء المحددة</button>
+      </div>
+      <span id="printStatusMsg" class="backup-status" aria-live="polite" style="display:block; margin-top:8px;"></span>
+    </div>
+
+    <!-- الشاشة الأولى: قائمة أسماء الأشخاص + البحث + إضافة/حذف + نسخ احتياطي -->
+    <section id="peopleView" class="card">
+      <div class="people-toolbar">
+        <input
+          id="personSearchInput"
+          class="search-input"
+          type="search"
+          placeholder="ابحث عن اسم الشخص..."
+          autocomplete="off"
+        />
+        <button type="button" id="toggleAddPersonBtn" class="btn-primary">+ إضافة شخص جديد</button>
+        <button type="button" id="toggleBackupTextBtn" class="btn-outline">النسخ الاحتياطي</button>
+      </div>
+
+      <div id="backupTextPanel" class="backup-text-panel hidden">
+        <p id="backupPanelHint">انسخ النص لحفظه في الملاحظات أو واتساب، أو الصق نسخة سابقة لاستعادتها:</p>
+        <textarea id="backupTextarea" class="backup-textarea" placeholder="يظهر نص النسخة الاحتياطية هنا..."></textarea>
+        <div class="backup-panel-actions">
+          <button type="button" id="copyBackupTextBtn" class="btn-primary">نسخ النسخة</button>
+          <button type="button" id="restoreFromTextBtn" class="btn-outline">استعادة من النص</button>
+          <button type="button" id="closeBackupPanelBtn" class="btn-outline">إغلاق</button>
+          <span id="backupStatus" class="backup-status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div id="addPersonPanel" class="add-person-panel">
+        <form id="addPersonForm">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="newPersonName">الاسم</label>
+              <input id="newPersonName" type="text" required placeholder="مثال: محمد كريم" />
+            </div>
+            <div class="form-field">
+              <label for="newPersonRequest">الطلب (المبلغ الكلي)</label>
+              <input id="newPersonRequest" type="text" required placeholder="مثال: 150 الف" />
+            </div>
+            <div class="form-field">
+              <label for="newPersonCurrency">العملة</label>
+              <select id="newPersonCurrency">
+                <option value="دينار">دينار</option>
+                <option value="دولار">دولار</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="newPersonInstallment">القصد</label>
+              <input id="newPersonInstallment" type="text" placeholder="مثال: 15 ألف" />
+            </div>
+            <div class="form-field">
+              <label for="newPersonPayment">التسديد</label>
+              <input id="newPersonPayment" type="text" placeholder="مثال: يومي" />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">حفظ الشخص</button>
+        </form>
+      </div>
+
+      <div id="deleteConfirmBox" class="confirm-bar hidden">
+        <span id="deleteConfirmText"></span>
+        <div class="confirm-actions">
+          <button type="button" id="confirmDeleteYes" class="confirm-yes">نعم، احذف</button>
+          <button type="button" id="confirmDeleteNo" class="confirm-no">إلغاء</button>
+        </div>
+      </div>
+
+      <div id="summaryGrid" class="summary-grid">
+        <div class="summary-box">
+          <span class="summary-box-label">إجمالي المتبقي (دينار)</span>
+          <span id="summaryDinarVal" class="summary-box-val due">0 دينار</span>
+        </div>
+        <div class="summary-box">
+          <span class="summary-box-label">إجمالي المتبقي (دولار)</span>
+          <span id="summaryDollarVal" class="summary-box-val due">0 دولار</span>
+        </div>
+        <div class="summary-box">
+          <span class="summary-box-label">عدد الأشخاص (عليهم دين / الكل)</span>
+          <span id="summaryCountVal" class="summary-box-val">0 / 0</span>
+        </div>
+      </div>
+
+      <div class="list-header-row">
+        <h2 class="section-title">قائمة الأشخاص</h2>
+        <div class="filter-sort-bar">
+          <select id="filterStatusSelect" class="filter-select" aria-label="تصفية القائمة">
+            <option value="all">عرض: الكل</option>
+            <option value="unpaid">غير المسدّدين فقط</option>
+            <option value="paid">المسدّدون بالكامل</option>
+          </select>
+          <select id="sortPeopleSelect" class="filter-select" aria-label="ترتيب القائمة">
+            <option value="default">ترتيب: الافتراضي</option>
+            <option value="debt_desc">الأعلى ديناً إلى الأقل</option>
+            <option value="debt_asc">الأقل ديناً إلى الأعلى</option>
+            <option value="name_asc">الاسم (أ - ي)</option>
+          </select>
+        </div>
+      </div>
+      <div id="peopleList" class="people-list"></div>
+    </section>
+
+    <!-- الشاشة الثانية: ورقة الدفتر + تعدد الصفحات + نسخ كشف الحساب -->
+    <section id="detailView" class="hidden">
+      <div class="detail-topbar">
+        <button type="button" id="backBtn" class="back-btn">← رجوع إلى قائمة الأسماء</button>
+        <div class="detail-actions">
+          <span id="saveStatus" class="save-status" aria-live="polite"></span>
+          <button type="button" id="toggleFilledOnlyBtn" class="btn-outline">عرض كامل الدفتر (54)</button>
+          <button type="button" id="copyStatementBtn" class="btn-outline">نسخ كشف الحساب</button>
+        </div>
+      </div>
+
+      <div id="deletePageConfirmBox" class="confirm-bar hidden">
+        <span id="deletePageConfirmText"></span>
+        <div class="confirm-actions">
+          <button type="button" id="confirmDeletePageYes" class="confirm-yes">نعم، احذف الصفحة</button>
+          <button type="button" id="confirmDeletePageNo" class="confirm-no">إلغاء</button>
+        </div>
+      </div>
+
+      <div id="quickEntryBar" class="quick-entry-bar">
+        <div class="quick-entry-title">إدخال سريع (يملأ أول سطر فارغ تلقائيًا)</div>
+        <form id="quickEntryForm" class="quick-entry-form">
+          <input id="quickWeek" class="quick-entry-input" type="text" list="weekdaysList" placeholder="الأسبوع (مثلاً: الأحد)" />
+          <datalist id="weekdaysList">
+            <option value="السبت"></option>
+            <option value="الأحد"></option>
+            <option value="الإثنين"></option>
+            <option value="الثلاثاء"></option>
+            <option value="الأربعاء"></option>
+            <option value="الخميس"></option>
+            <option value="الجمعة"></option>
+          </datalist>
+          <input id="quickDate" class="quick-entry-input" type="text" placeholder="التاريخ (مثلاً: 11 / 12)" />
+          <input id="quickAmount" class="quick-entry-input" type="text" required placeholder="المبلغ" />
+          <button type="submit" class="btn-primary">+ تسجيل دفعة</button>
+        </form>
+      </div>
+
+      <div class="ledger-sheet">
+        <div class="ledger-top">
+          <span>دفتر الحسابات</span>
+          <div id="pagesBar" class="pages-bar"></div>
+        </div>
+
+        <div class="ledger-header-grid">
+          <div class="ledger-header-cell">
+            <span class="ledger-header-label">الاسم</span>
+            <input id="headerName" class="ledger-header-input" type="text" placeholder="اسم الشخص" />
+          </div>
+          <div class="ledger-header-cell">
+            <span class="ledger-header-label">الطلب</span>
+            <div class="request-inline">
+              <input id="headerRequest" class="ledger-header-input" type="text" placeholder="مثلاً: 150 الف" />
+              <select id="headerCurrency" class="currency-inline" aria-label="العملة">
+                <option value="دينار">دينار</option>
+                <option value="دولار">دولار</option>
+              </select>
+            </div>
+          </div>
+          <div class="ledger-header-cell">
+            <span class="ledger-header-label">القصد</span>
+            <input id="headerInstallment" class="ledger-header-input" type="text" placeholder="مثلاً: 15 ألف" />
+          </div>
+          <div class="ledger-header-cell">
+            <span class="ledger-header-label">التسديد</span>
+            <input id="headerPayment" class="ledger-header-input" type="text" placeholder="مثلاً: يومي" />
+          </div>
+        </div>
+
+        <div class="ledger-halves">
+          <div class="ledger-half">
+            <table class="ledger-table" aria-label="سجل الأقساط النصف الأول">
+              <thead>
+                <tr>
+                  <th class="col-seq">ت</th>
+                  <th>الأسبوع</th>
+                  <th>التاريخ</th>
+                  <th>المبلغ</th>
+                  <th class="col-lock">الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="rightRowsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="ledger-half">
+            <table class="ledger-table" aria-label="سجل الأقساط النصف الثاني">
+              <thead>
+                <tr>
+                  <th class="col-seq">ت</th>
+                  <th>الأسبوع</th>
+                  <th>التاريخ</th>
+                  <th>المبلغ</th>
+                  <th class="col-lock">الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="leftRowsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="totals-bar">
+          <div class="total-box">
+            <span class="total-label">إجمالي الطلب</span>
+            <span id="totalRequestVal" class="total-value">0</span>
+          </div>
+          <div class="total-box">
+            <span class="total-label">إجمالي المسدّد (كل الصفحات)</span>
+            <span id="totalPaidVal" class="total-value paid">0</span>
+          </div>
+          <div class="total-box">
+            <span class="total-label">المتبقي</span>
+            <span id="totalRemainingVal" class="total-value">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="printArea" class="print-area"></div>
+
+  <script>
+    const TOTAL_ROWS = 54;
+
+    function createEmptyRows() {
+      return Array.from({ length: TOTAL_ROWS }, () => ({
+        week: "",
+        date: "",
+        amount: "",
+        locked: false
+      }));
+    }
+
+    function normalizePersonRecord(person) {
+      if (Array.isArray(person.pages) && person.pages.length > 0) {
+        return person;
+      }
+      return {
+        ...person,
+        pages: [
+          {
+            pageNumber: 1,
+            rows: Array.isArray(person.rows) && person.rows.length > 0 ? person.rows : createEmptyRows()
+          }
+        ]
+      };
+    }
+
+    function createSamplePeople() {
+      const aliRows = createEmptyRows();
+      aliRows[0] = { week: "الأحد", date: "11 / 12", amount: "15 الف", locked: true };
+      aliRows[1] = { week: "الإثنين", date: "12 / 12", amount: "15 الف", locked: true };
+
+      const husseinRows = createEmptyRows();
+      husseinRows[0] = { week: "الثلاثاء", date: "10 / 12", amount: "25", locked: true };
+
+      const abbasRows = createEmptyRows();
+      abbasRows[0] = { week: "الخميس", date: "05 / 12", amount: "50", locked: true };
+
+      return [
+        {
+          id: 1,
+          name: "علي حسن",
+          requestDisplay: "150 الف",
+          requestAmount: 150000,
+          currency: "دينار",
+          installment: "15 ألف",
+          payment: "يومي",
+          pages: [{ pageNumber: 1, rows: aliRows }]
+        },
+        {
+          id: 2,
+          name: "حسين الموسوي",
+          requestDisplay: "50",
+          requestAmount: 50,
+          currency: "دولار",
+          installment: "25 دولار",
+          payment: "أسبوعي",
+          pages: [{ pageNumber: 1, rows: husseinRows }]
+        },
+        {
+          id: 3,
+          name: "عباس الجبوري",
+          requestDisplay: "100",
+          requestAmount: 100,
+          currency: "دولار",
+          installment: "50 دولار",
+          payment: "شهري",
+          pages: [{ pageNumber: 1, rows: abbasRows }]
+        }
+      ];
+    }
+
+    let people = createSamplePeople();
+    try {
+      const saved =
+        localStorage.getItem("debt_ledger_notebook_v3") ||
+        localStorage.getItem("debt_ledger_notebook_v2");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          people = parsed.map(normalizePersonRecord);
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch (e) {}
+
+    let listUndoStack = [];
+    let listRedoStack = [];
+    const personUndoStacks = {};
+    const personRedoStacks = {};
+    const personLastSnapshots = {};
+    let activityLog = [];
+    let selectedActivityPersonKey = null;
+
+    try {
+      const savedLog = localStorage.getItem("debt_ledger_activity_log_v1");
+      if (savedLog) {
+        const parsedLog = JSON.parse(savedLog);
+        if (Array.isArray(parsedLog)) activityLog = parsedLog;
+      }
+    } catch (e) {}
+
+    function formatNowTime() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const hh = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      return `${dd} / ${mm} - ${hh}:${min}`;
+    }
+
+    function logActivity(personId, personName, action) {
+      activityLog.unshift({
+        id: Date.now() + Math.random(),
+        personKey: personId !== null && personId !== undefined ? String(personId) : "general",
+        personName: personName || "عام",
+        action,
+        time: formatNowTime()
+      });
+      if (activityLog.length > 200) activityLog.length = 200;
+      try {
+        localStorage.setItem("debt_ledger_activity_log_v1", JSON.stringify(activityLog));
+      } catch (e) {}
+      if (!activityLogPanel.classList.contains("hidden")) {
+        renderActivityLog();
+      }
+    }
+
+    function ensurePersonBaseline(person) {
+      if (!person) return;
+      const key = String(person.id);
+      if (!(key in personLastSnapshots)) {
+        personLastSnapshots[key] = JSON.stringify(person);
+        personUndoStacks[key] = personUndoStacks[key] || [];
+        personRedoStacks[key] = personRedoStacks[key] || [];
+      }
+    }
+
+    function updateUndoRedoUI() {
+      if (selectedPersonId === null) {
+        if (undoBtn) undoBtn.disabled = listUndoStack.length === 0;
+        if (redoBtn) redoBtn.disabled = listRedoStack.length === 0;
+      } else {
+        const key = String(selectedPersonId);
+        const u = personUndoStacks[key] || [];
+        const r = personRedoStacks[key] || [];
+        if (undoBtn) undoBtn.disabled = u.length === 0;
+        if (redoBtn) redoBtn.disabled = r.length === 0;
+      }
+    }
+
+    function persistPeopleOnly() {
+      try {
+        localStorage.setItem("debt_ledger_notebook_v3", JSON.stringify(people));
+        saveStatus.textContent = "تم الحفظ تلقائيًا ✓";
+        setTimeout(() => {
+          saveStatus.textContent = "";
+        }, 1400);
+      } catch (e) {}
+    }
+
+    function savePeople(skipPersonUndo = false) {
+      if (!skipPersonUndo && selectedPersonId !== null) {
+        const person = people.find((p) => p.id === selectedPersonId);
+        if (person) {
+          const key = String(selectedPersonId);
+          ensurePersonBaseline(person);
+          const currentSnap = JSON.stringify(person);
+          if (currentSnap !== personLastSnapshots[key]) {
+            personUndoStacks[key].push(personLastSnapshots[key]);
+            if (personUndoStacks[key].length > 40) personUndoStacks[key].shift();
+            personRedoStacks[key] = [];
+            personLastSnapshots[key] = currentSnap;
+          }
+        }
+      }
+      updateUndoRedoUI();
+      persistPeopleOnly();
+    }
+
+    function parseAmountNumber(val, currency = "دينار") {
+      if (val === null || val === undefined) return 0;
+      const normalized = String(val)
+        .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace(/[٫]/g, ".")
+        .replace(/[,،]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!normalized) return 0;
+
+      if (/^-?\d+(\.\d+)?$/.test(normalized)) {
+        const raw = parseFloat(normalized);
+        if (currency === "دينار" && raw > 0 && raw < 1000) {
+          return Math.round(raw * 1000 * 100) / 100;
+        }
+        return raw;
+      }
+
+      const parts = normalized.split(/\s+و\s*/).filter(Boolean);
+      let total = 0;
+      let lastUnit = 1;
+
+      for (const part of parts) {
+        const hasMillion = /مليونين|ملايين|مليون/.test(part);
+        const hasThousand = /(الفين|ألفين|إلفين|الاف|آلاف|الف|ألف|إلف)/.test(part);
+        const match = part.match(/-?\d+(\.\d+)?/);
+
+        let unit = 1;
+        if (hasMillion) unit = 1000000;
+        else if (hasThousand) unit = 1000;
+
+        let base = 0;
+        if (match) {
+          base = parseFloat(match[0]);
+        } else if (/مليونين/.test(part) || /(الفين|ألفين|إلفين)/.test(part)) {
+          base = 2;
+        } else if (/(نصف|نص)/.test(part)) {
+          base = 0.5;
+        } else if (/ربع/.test(part)) {
+          base = 0.25;
+        } else if (/ثلث/.test(part)) {
+          base = 1 / 3;
+        } else if (hasMillion || hasThousand) {
+          base = 1;
+        }
+
+        if (!match && unit === 1 && /(نصف|نص|ربع)/.test(part) && lastUnit > 1) {
+          total += base * lastUnit;
+          lastUnit = 1;
+        } else {
+          total += base * unit;
+          lastUnit = unit;
+        }
+      }
+
+      return Math.round(total * 100) / 100;
+    }
+
+    function formatMoney(num, currency) {
+      const formatted = Number.isInteger(num)
+        ? num.toLocaleString("en-US")
+        : num.toLocaleString("en-US", { maximumFractionDigits: 2 });
+      return `${formatted} ${currency || "دينار"}`;
+    }
+
+    function computePersonTotals(person) {
+      const cur = person.currency || "دينار";
+      const request =
+        person.requestDisplay !== undefined && String(person.requestDisplay).trim() !== ""
+          ? parseAmountNumber(person.requestDisplay, cur)
+          : (Number(person.requestAmount) || 0);
+      const paid = (person.pages || []).reduce((total, page) => {
+        const pageSum = (page.rows || []).reduce((s, r) => s + parseAmountNumber(r.amount, cur), 0);
+        return total + pageSum;
+      }, 0);
+      const remaining = request - paid;
+      return { request, paid, remaining };
+    }
+
+    const undoBtn = document.getElementById("undoBtn");
+    const redoBtn = document.getElementById("redoBtn");
+    const openActivityLogBtn = document.getElementById("openActivityLogBtn");
+    const activityLogPanel = document.getElementById("activityLogPanel");
+    const activityLogTitle = document.getElementById("activityLogTitle");
+    const activityBackBtn = document.getElementById("activityBackBtn");
+    const clearActivityLogBtn = document.getElementById("clearActivityLogBtn");
+    const closeActivityLogBtn = document.getElementById("closeActivityLogBtn");
+    const activityLogList = document.getElementById("activityLogList");
+    const openPrintPanelBtn = document.getElementById("openPrintPanelBtn");
+    const printOptionsPanel = document.getElementById("printOptionsPanel");
+    const printAllBtn = document.getElementById("printAllBtn");
+    const toggleSelectPrintBtn = document.getElementById("toggleSelectPrintBtn");
+    const printSelectSection = document.getElementById("printSelectSection");
+    const printChecklist = document.getElementById("printChecklist");
+    const printSelectedBtn = document.getElementById("printSelectedBtn");
+    const closePrintPanelBtn = document.getElementById("closePrintPanelBtn");
+    const printStatusMsg = document.getElementById("printStatusMsg");
+    const printArea = document.getElementById("printArea");
+
+    const peopleView = document.getElementById("peopleView");
+    const detailView = document.getElementById("detailView");
+    const personSearchInput = document.getElementById("personSearchInput");
+    const toggleAddPersonBtn = document.getElementById("toggleAddPersonBtn");
+    const addPersonPanel = document.getElementById("addPersonPanel");
+    const addPersonForm = document.getElementById("addPersonForm");
+    const backupStatus = document.getElementById("backupStatus");
+    const toggleBackupTextBtn = document.getElementById("toggleBackupTextBtn");
+    const backupTextPanel = document.getElementById("backupTextPanel");
+    const backupTextarea = document.getElementById("backupTextarea");
+    const copyBackupTextBtn = document.getElementById("copyBackupTextBtn");
+    const restoreFromTextBtn = document.getElementById("restoreFromTextBtn");
+    const closeBackupPanelBtn = document.getElementById("closeBackupPanelBtn");
+
+    const deleteConfirmBox = document.getElementById("deleteConfirmBox");
+    const deleteConfirmText = document.getElementById("deleteConfirmText");
+    const confirmDeleteYes = document.getElementById("confirmDeleteYes");
+    const confirmDeleteNo = document.getElementById("confirmDeleteNo");
+
+    const peopleList = document.getElementById("peopleList");
+    const filterStatusSelect = document.getElementById("filterStatusSelect");
+    const sortPeopleSelect = document.getElementById("sortPeopleSelect");
+    const summaryDinarVal = document.getElementById("summaryDinarVal");
+    const summaryDollarVal = document.getElementById("summaryDollarVal");
+    const summaryCountVal = document.getElementById("summaryCountVal");
+    const backBtn = document.getElementById("backBtn");
+    const saveStatus = document.getElementById("saveStatus");
+    const toggleFilledOnlyBtn = document.getElementById("toggleFilledOnlyBtn");
+    const copyStatementBtn = document.getElementById("copyStatementBtn");
+    const deletePageConfirmBox = document.getElementById("deletePageConfirmBox");
+    const deletePageConfirmText = document.getElementById("deletePageConfirmText");
+    const confirmDeletePageYes = document.getElementById("confirmDeletePageYes");
+    const confirmDeletePageNo = document.getElementById("confirmDeletePageNo");
+    const quickEntryForm = document.getElementById("quickEntryForm");
+    const quickWeek = document.getElementById("quickWeek");
+    const quickDate = document.getElementById("quickDate");
+    const quickAmount = document.getElementById("quickAmount");
+    const pagesBar = document.getElementById("pagesBar");
+
+    const headerName = document.getElementById("headerName");
+    const headerRequest = document.getElementById("headerRequest");
+    const headerCurrency = document.getElementById("headerCurrency");
+    const headerInstallment = document.getElementById("headerInstallment");
+    const headerPayment = document.getElementById("headerPayment");
+
+    const rightRowsBody = document.getElementById("rightRowsBody");
+    const leftRowsBody = document.getElementById("leftRowsBody");
+
+    const totalRequestVal = document.getElementById("totalRequestVal");
+    const totalPaidVal = document.getElementById("totalPaidVal");
+    const totalRemainingVal = document.getElementById("totalRemainingVal");
+
+    let selectedPersonId = null;
+    let activePageIndex = 0;
+    let pendingDeleteId = null;
+    let showFilledOnly = true;
+
+    function updateOverallSummary() {
+      let totalDinar = 0;
+      let totalDollar = 0;
+      let unpaidCount = 0;
+
+      for (const person of people) {
+        const { remaining } = computePersonTotals(person);
+        if (remaining > 0) {
+          unpaidCount++;
+          if ((person.currency || "دينار") === "دولار") {
+            totalDollar += remaining;
+          } else {
+            totalDinar += remaining;
+          }
+        }
+      }
+
+      summaryDinarVal.textContent = formatMoney(totalDinar, "دينار");
+      summaryDollarVal.textContent = formatMoney(totalDollar, "دولار");
+      summaryCountVal.textContent = `${unpaidCount} / ${people.length}`;
+    }
+
+    function renderPeopleList() {
+      updateOverallSummary();
+      const query = personSearchInput.value.trim().toLowerCase();
+      const statusFilter = filterStatusSelect.value;
+      const sortBy = sortPeopleSelect.value;
+
+      let filtered = people.filter((p) => {
+        if (!p.name.toLowerCase().includes(query)) return false;
+        const { remaining } = computePersonTotals(p);
+        if (statusFilter === "unpaid") return remaining > 0;
+        if (statusFilter === "paid") return remaining <= 0;
+        return true;
+      });
+
+      function getSortableDebtValue(person) {
+        const { remaining } = computePersonTotals(person);
+        return (person.currency || "دينار") === "دولار" ? remaining * 1500 : remaining;
+      }
+
+      if (sortBy === "debt_desc") {
+        filtered = [...filtered].sort((a, b) => getSortableDebtValue(b) - getSortableDebtValue(a));
+      } else if (sortBy === "debt_asc") {
+        filtered = [...filtered].sort((a, b) => getSortableDebtValue(a) - getSortableDebtValue(b));
+      } else if (sortBy === "name_asc") {
+        filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+      }
+
+      if (filtered.length === 0) {
+        peopleList.innerHTML = '<div class="empty-msg">لا يوجد شخص مطابق للبحث أو التصفية.</div>';
+        return;
+      }
+
+      peopleList.innerHTML = filtered
+        .map((person) => {
+          const { remaining } = computePersonTotals(person);
+          const pageCount = (person.pages || []).length;
+          const remText =
+            remaining <= 0
+              ? "مسدّد بالكامل ✓"
+              : `المتبقي: ${formatMoney(remaining, person.currency)}`;
+          return `
+            <div class="person-row">
+              <button type="button" class="person-btn" data-person-id="${person.id}">
+                <span>${escapeHtml(person.name)}</span>
+                <span class="person-meta">${escapeHtml(remText)} · ${pageCount} ${pageCount === 1 ? "صفحة" : "صفحات"} ←</span>
+              </button>
+              <button type="button" class="del-person-btn" data-del-id="${person.id}">حذف</button>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function updateTotalsUI(person) {
+      const { request, paid, remaining } = computePersonTotals(person);
+      const cur = person.currency || "دينار";
+      totalRequestVal.textContent = formatMoney(request, cur);
+      totalPaidVal.textContent = formatMoney(paid, cur);
+
+      if (remaining <= 0) {
+        totalRemainingVal.textContent =
+          remaining === 0 ? "0 (مسدّد بالكامل ✓)" : `${formatMoney(remaining, cur)} (فائض)`;
+        totalRemainingVal.className = "total-value remaining-zero";
+      } else {
+        totalRemainingVal.textContent = formatMoney(remaining, cur);
+        totalRemainingVal.className = "total-value remaining-due";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isRowFilled(row) {
+      if (!row) return false;
+      return Boolean(
+        String(row.week || "").trim() ||
+        String(row.date || "").trim() ||
+        String(row.amount || "").trim()
+      );
+    }
+
+    function setQuickEntryDefaults(force = false) {
+      const days = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+      const now = new Date();
+      if (force || !quickWeek.value.trim()) {
+        quickWeek.value = days[now.getDay()];
+      }
+      if (force || !quickDate.value.trim()) {
+        const dd = String(now.getDate()).padStart(2, "0");
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        quickDate.value = `${dd} / ${mm}`;
+      }
+    }
+
+    function renderPagesBar(person) {
+      const tabsHtml = person.pages
+        .map(
+          (pg, idx) =>
+            `<button type="button" class="page-tab-btn ${idx === activePageIndex ? "active" : ""}" data-page-idx="${idx}">صفحة ${pg.pageNumber}</button>`
+        )
+        .join("");
+      const delPageHtml =
+        person.pages.length > 1
+          ? `<button type="button" id="deletePageBtn" class="del-page-btn">حذف الصفحة</button>`
+          : "";
+      pagesBar.innerHTML = `${tabsHtml}<button type="button" id="addPageBtn" class="add-page-btn">+ صفحة جديدة</button>${delPageHtml}`;
+    }
+
+    function buildRowsHtml(rows, startIndex, endIndex, seqOffset) {
+      let html = "";
+      let count = 0;
+      for (let i = startIndex; i < endIndex; i++) {
+        const row = rows[i] || { week: "", date: "", amount: "" };
+        if (showFilledOnly && !isRowFilled(row)) {
+          continue;
+        }
+        count++;
+        const filled = isRowFilled(row);
+        const isLocked = Boolean(row.locked);
+        const roAttr = isLocked ? 'readonly tabindex="-1"' : "";
+        const delRowBtnHtml = !isLocked
+          ? `<button
+                type="button"
+                class="del-row-btn"
+                data-del-row="${i}"
+                title="حذف هذه الدفعة"
+                aria-label="حذف الدفعة"
+              >×</button>`
+          : "";
+        const lockCellHtml = filled
+          ? `<div class="lock-actions">
+              <button
+                type="button"
+                class="lock-btn ${isLocked ? "locked" : "unlocked"}"
+                data-lock-row="${i}"
+                title="${isLocked ? "مقفل — اضغط لفتح التعديل" : "مفتوح — اضغط للقفل"}"
+                aria-label="${isLocked ? "مقفل" : "مفتوح"}"
+              >${isLocked ? "🔒" : "🔓"}</button>${delRowBtnHtml}
+            </div>`
+          : "";
+        html += `
+          <tr class="${isLocked ? "row-locked" : ""}">
+            <td class="col-seq">${seqOffset + i + 1}</td>
+            <td><input class="cell-input" type="text" data-row="${i}" data-field="week" value="${escapeHtml(row.week)}" ${roAttr} /></td>
+            <td><input class="cell-input" type="text" data-row="${i}" data-field="date" value="${escapeHtml(row.date)}" ${roAttr} /></td>
+            <td><input class="cell-input" type="text" data-row="${i}" data-field="amount" value="${escapeHtml(row.amount)}" ${roAttr} /></td>
+            <td class="col-lock">${lockCellHtml}</td>
+          </tr>
+        `;
+      }
+      if (showFilledOnly && count === 0) {
+        if (startIndex === 0) {
+          return `<tr><td colspan="5" class="empty-half-msg">لا توجد دفعات مسجّلة بعد — استخدم الإدخال السريع بالأعلى</td></tr>`;
+        }
+        return "";
+      }
+      return html;
+    }
+
+    function renderPersonDetail(personId, pageIdx = 0) {
+      const person = people.find((p) => p.id === personId);
+      if (!person) return;
+
+      selectedPersonId = personId;
+      ensurePersonBaseline(person);
+      updateUndoRedoUI();
+      activePageIndex = Math.min(Math.max(0, pageIdx), person.pages.length - 1);
+      const currentPage = person.pages[activePageIndex];
+      const seqOffset = activePageIndex * TOTAL_ROWS;
+
+      renderPagesBar(person);
+      headerName.value = person.name;
+      headerRequest.value = person.requestDisplay !== undefined ? person.requestDisplay : (person.requestAmount ?? 0);
+      headerCurrency.value = person.currency || "دينار";
+      headerInstallment.value = person.installment || "";
+      headerPayment.value = person.payment || "";
+      quickAmount.placeholder = "المبلغ";
+
+      deletePageConfirmBox.classList.add("hidden");
+      setQuickEntryDefaults();
+
+      const rightHtml = buildRowsHtml(currentPage.rows, 0, 27, seqOffset);
+      const leftHtml = buildRowsHtml(currentPage.rows, 27, 54, seqOffset);
+      rightRowsBody.innerHTML = rightHtml;
+      leftRowsBody.innerHTML = leftHtml;
+      leftRowsBody.closest(".ledger-half").style.display = leftHtml ? "" : "none";
+      updateTotalsUI(person);
+
+      peopleView.classList.add("hidden");
+      detailView.classList.remove("hidden");
+    }
+
+    personSearchInput.addEventListener("input", renderPeopleList);
+    filterStatusSelect.addEventListener("change", renderPeopleList);
+    sortPeopleSelect.addEventListener("change", renderPeopleList);
+
+    toggleAddPersonBtn.addEventListener("click", function () {
+      addPersonPanel.classList.toggle("open");
+      toggleAddPersonBtn.textContent = addPersonPanel.classList.contains("open")
+        ? "إغلاق النموذج"
+        : "+ إضافة شخص جديد";
+    });
+
+    addPersonForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const name = document.getElementById("newPersonName").value.trim();
+      const requestDisplay = document.getElementById("newPersonRequest").value.trim();
+      const requestAmount = parseAmountNumber(requestDisplay, currency);
+      const currency = document.getElementById("newPersonCurrency").value;
+      const installment = document.getElementById("newPersonInstallment").value.trim();
+      const payment = document.getElementById("newPersonPayment").value.trim();
+      if (!name) return;
+
+      const newPerson = {
+        id: Date.now(),
+        name,
+        requestDisplay: requestDisplay || "0",
+        requestAmount,
+        currency,
+        installment: installment || "15 ألف",
+        payment: payment || "يومي",
+        pages: [{ pageNumber: 1, rows: createEmptyRows() }]
+      };
+
+      people.unshift(newPerson);
+      listUndoStack.push({ type: "add_person", personId: newPerson.id });
+      listRedoStack = [];
+      logActivity(newPerson.id, newPerson.name, "إضافة شخص جديد إلى القائمة");
+      savePeople(true);
+      addPersonForm.reset();
+      addPersonPanel.classList.remove("open");
+      toggleAddPersonBtn.textContent = "+ إضافة شخص جديد";
+      renderPeopleList();
+    });
+
+    function copyTextSafely(text, onDone) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onDone).catch(() => fallbackCopy(text, onDone));
+      } else {
+        fallbackCopy(text, onDone);
+      }
+    }
+
+
+    toggleBackupTextBtn.addEventListener("click", function () {
+      const isHidden = backupTextPanel.classList.contains("hidden");
+      if (isHidden) {
+        backupTextarea.value = JSON.stringify(people, null, 2);
+        backupTextPanel.classList.remove("hidden");
+      } else {
+        backupTextPanel.classList.add("hidden");
+      }
+    });
+
+    copyBackupTextBtn.addEventListener("click", function () {
+      if (!backupTextarea.value.trim()) {
+        backupTextarea.value = JSON.stringify(people, null, 2);
+      }
+      copyTextSafely(backupTextarea.value, function () {
+          copyBackupTextBtn.textContent = "✓ تم النسخ";
+        setTimeout(() => {
+          copyBackupTextBtn.textContent = "نسخ النص";
+        }, 1600);
+      });
+    });
+
+    restoreFromTextBtn.addEventListener("click", function () {
+      try {
+        const imported = JSON.parse(backupTextarea.value);
+        if (!Array.isArray(imported)) throw new Error("invalid");
+        const valid = imported.filter((p) => p && p.name).map(normalizePersonRecord);
+        if (valid.length === 0) {
+          backupStatus.textContent = "النص لا يحتوي على سجلات صالحة.";
+          return;
+        }
+        listUndoStack.push({ type: "replace_all", prevPeople: JSON.parse(JSON.stringify(people)) });
+        listRedoStack = [];
+        people = valid;
+        logActivity("general", "النسخ الاحتياطي", `استعادة ${valid.length} سجل من النص`);
+        savePeople(true);
+        renderPeopleList();
+        backupStatus.textContent = `تمت استعادة ${valid.length} سجل بنجاح ✓`;
+        setTimeout(() => (backupStatus.textContent = ""), 2500);
+      } catch (err) {
+        backupStatus.textContent = "تعذّر قراءة النص، تأكد من لصق كود JSON كامل.";
+      }
+    });
+
+    closeBackupPanelBtn.addEventListener("click", function () {
+      backupTextPanel.classList.add("hidden");
+    });
+
+
+
+
+    peopleList.addEventListener("click", function (event) {
+      const delBtn = event.target.closest(".del-person-btn");
+      if (delBtn) {
+        const id = Number(delBtn.getAttribute("data-del-id"));
+        const target = people.find((p) => p.id === id);
+        if (!target) return;
+        pendingDeleteId = id;
+        deleteConfirmText.textContent = `هل تريد حذف سجل «${target.name}» نهائيًا؟`;
+        deleteConfirmBox.classList.remove("hidden");
+        return;
+      }
+
+      const btn = event.target.closest(".person-btn");
+      if (!btn) return;
+      showFilledOnly = true;
+      toggleFilledOnlyBtn.textContent = "عرض كامل الدفتر (54)";
+      toggleFilledOnlyBtn.classList.remove("btn-toggle-active");
+      setQuickEntryDefaults(true);
+      renderPersonDetail(Number(btn.getAttribute("data-person-id")), 0);
+    });
+
+    confirmDeleteYes.addEventListener("click", function () {
+      if (pendingDeleteId !== null) {
+        const idx = people.findIndex((p) => p.id === pendingDeleteId);
+        if (idx !== -1) {
+          const removed = JSON.parse(JSON.stringify(people[idx]));
+          people.splice(idx, 1);
+          listUndoStack.push({ type: "delete_person", person: removed, index: idx });
+          listRedoStack = [];
+          logActivity(removed.id, removed.name, "حذف الشخص من القائمة");
+          savePeople(true);
+        }
+        pendingDeleteId = null;
+        renderPeopleList();
+      }
+      deleteConfirmBox.classList.add("hidden");
+    });
+
+    confirmDeleteNo.addEventListener("click", function () {
+      pendingDeleteId = null;
+      deleteConfirmBox.classList.add("hidden");
+    });
+
+    pagesBar.addEventListener("click", function (event) {
+      if (selectedPersonId === null) return;
+      const person = people.find((p) => p.id === selectedPersonId);
+      if (!person) return;
+
+      const addBtn = event.target.closest("#addPageBtn");
+      if (addBtn) {
+        const nextNum = person.pages.length + 1;
+        person.pages.push({ pageNumber: nextNum, rows: createEmptyRows() });
+        logActivity(person.id, person.name, `إضافة صفحة جديدة (صفحة ${nextNum})`);
+        savePeople();
+        renderPersonDetail(selectedPersonId, person.pages.length - 1);
+        return;
+      }
+
+      const delPageBtn = event.target.closest("#deletePageBtn");
+      if (delPageBtn) {
+        if (person.pages.length <= 1) return;
+        const pageNum = person.pages[activePageIndex].pageNumber;
+        deletePageConfirmText.textContent = `هل تريد حذف «صفحة ${pageNum}» وجميع قيودها نهائيًا؟`;
+        deletePageConfirmBox.classList.remove("hidden");
+        return;
+      }
+
+      const tabBtn = event.target.closest(".page-tab-btn");
+      if (tabBtn) {
+        const idx = Number(tabBtn.getAttribute("data-page-idx"));
+        renderPersonDetail(selectedPersonId, idx);
+      }
+    });
+
+    confirmDeletePageYes.addEventListener("click", function () {
+      if (selectedPersonId === null) return;
+      const person = people.find((p) => p.id === selectedPersonId);
+      if (!person || person.pages.length <= 1) {
+        deletePageConfirmBox.classList.add("hidden");
+        return;
+      }
+      person.pages.splice(activePageIndex, 1);
+      person.pages.forEach((pg, idx) => {
+        pg.pageNumber = idx + 1;
+      });
+      activePageIndex = Math.max(0, activePageIndex - 1);
+      deletePageConfirmBox.classList.add("hidden");
+      logActivity(person.id, person.name, "حذف صفحة من الدفتر");
+      savePeople();
+      renderPersonDetail(selectedPersonId, activePageIndex);
+    });
+
+    confirmDeletePageNo.addEventListener("click", function () {
+      deletePageConfirmBox.classList.add("hidden");
+    });
+
+    toggleFilledOnlyBtn.addEventListener("click", function () {
+      showFilledOnly = !showFilledOnly;
+      toggleFilledOnlyBtn.textContent = showFilledOnly ? "عرض كامل الدفتر (54)" : "عرض المسجّل فقط";
+      toggleFilledOnlyBtn.classList.toggle("btn-toggle-active", !showFilledOnly);
+      if (selectedPersonId !== null) {
+        renderPersonDetail(selectedPersonId, activePageIndex);
+      }
+    });
+
+
+    quickEntryForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (selectedPersonId === null) return;
+      const person = people.find((p) => p.id === selectedPersonId);
+      if (!person) return;
+
+      const w = quickWeek.value.trim();
+      const d = quickDate.value.trim();
+      const a = quickAmount.value.trim();
+      if (!a) return;
+
+      let targetPage = person.pages[activePageIndex];
+      let emptyIdx = targetPage.rows.findIndex((r) => !isRowFilled(r));
+
+      if (emptyIdx === -1) {
+        const nextNum = person.pages.length + 1;
+        targetPage = { pageNumber: nextNum, rows: createEmptyRows() };
+        person.pages.push(targetPage);
+        activePageIndex = person.pages.length - 1;
+        emptyIdx = 0;
+      }
+
+      targetPage.rows[emptyIdx] = { week: w, date: d, amount: a, locked: true };
+      quickAmount.value = "";
+      logActivity(person.id, person.name, `تسجيل دفعة: ${a} (${w || "—"} ${d || ""})`);
+      savePeople();
+      renderPersonDetail(selectedPersonId, activePageIndex);
+      saveStatus.textContent = `تمت إضافة الدفعة في سطر ${activePageIndex * TOTAL_ROWS + emptyIdx + 1} ✓`;
+      setTimeout(() => {
+        saveStatus.textContent = "";
+      }, 2000);
+    });
+
+    copyStatementBtn.addEventListener("click", function () {
+      if (selectedPersonId === null) return;
+      const person = people.find((p) => p.id === selectedPersonId);
+      if (!person) return;
+
+      const { request, paid, remaining } = computePersonTotals(person);
+      const cur = person.currency || "دينار";
+
+      const paymentLines = [];
+      let seq = 1;
+      for (const pg of person.pages || []) {
+        for (const row of pg.rows || []) {
+          if (isRowFilled(row)) {
+            const amtNum = parseAmountNumber(row.amount, cur);
+            const amtText = amtNum > 0 ? formatMoney(amtNum, cur) : (row.amount || "0");
+            const datePart = [row.week, row.date].filter(Boolean).join(" ");
+            paymentLines.push(`${seq}. ${datePart ? datePart + ": " : ""}${amtText}`);
+            seq++;
+          }
+        }
+      }
+
+      const lines = [
+        `كشف حساب: ${person.name}`,
+        `الطلب: ${formatMoney(request, cur)} | القصد: ${person.installment || "—"} | التسديد: ${person.payment || "—"}`,
+        paymentLines.length > 0 ? "سجل الدفعات:" : "سجل الدفعات: لا توجد دفعات مسجّلة",
+        ...paymentLines,
+        `إجمالي المسدّد: ${formatMoney(paid, cur)}`,
+        `المتبقي: ${remaining <= 0 ? "مسدّد بالكامل ✓" : formatMoney(remaining, cur)}`
+      ];
+      const text = lines.join("\n");
+
+      function markCopied() {
+        copyStatementBtn.textContent = "✓ تم النسخ";
+        setTimeout(() => {
+          copyStatementBtn.textContent = "نسخ كشف الحساب";
+        }, 1500);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+      } else {
+        fallbackCopy(text, markCopied);
+      }
+    });
+
+    function fallbackCopy(text, onSuccess) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        onSuccess();
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    backBtn.addEventListener("click", function () {
+      selectedPersonId = null;
+      updateUndoRedoUI();
+      showFilledOnly = true;
+      toggleFilledOnlyBtn.textContent = "عرض كامل الدفتر (54)";
+      toggleFilledOnlyBtn.classList.remove("btn-toggle-active");
+      detailView.classList.add("hidden");
+      peopleView.classList.remove("hidden");
+      renderPeopleList();
+    });
+
+    function handleHeaderEdit() {
+      if (selectedPersonId === null) return;
+      const person = people.find((p) => p.id === selectedPersonId);
+      if (!person) return;
+      const editedName = headerName.value.trim();
+      if (editedName) {
+        person.name = editedName;
+      }
+      person.requestDisplay = headerRequest.value.trim();
+      person.requestAmount = parseAmountNumber(person.requestDisplay, person.currency || "دينار");
+      person.currency = headerCurrency.value;
+      person.installment = headerInstallment.value.trim();
+      person.payment = headerPayment.value.trim();
+      updateTotalsUI(person);
+      savePeople();
+    }
+
+    const headerPrevValues = {};
+    [
+      [headerName, "الاسم"],
+      [headerRequest, "الطلب"],
+      [headerInstallment, "القصد"],
+      [headerPayment, "التسديد"]
+    ].forEach(([el, label]) => {
+      el.addEventListener("focus", function () {
+        headerPrevValues[el.id] = el.value.trim();
+      });
+      el.addEventListener("change", function () {
+        if (selectedPersonId === null) return;
+        const person = people.find((p) => p.id === selectedPersonId);
+        if (!person) return;
+        const prev = headerPrevValues[el.id] ?? "";
+        const curr = el.value.trim();
+        if (curr && curr !== prev) {
+          logActivity(person.id, person.name, `تعديل ${label}: من «${prev || "فارغ"}» إلى «${curr}»`);
+        } else if (!curr && prev && el !== headerName) {
+          logActivity(person.id, person.name, `مسح ${label} (كان: «${prev}»)`);
+        }
+        headerPrevValues[el.id] = curr;
+      });
+    });
+
+    headerName.addEventListener("input", handleHeaderEdit);
+    headerName.addEventListener("blur", function () {
+      if (selectedPersonId === null) return;
+      const person = people.find((p) => p.id === selectedPersonId);
+      if (person && !headerName.value.trim()) {
+        headerName.value = person.name;
+      }
+    });
+    headerRequest.addEventListener("input", handleHeaderEdit);
+    headerCurrency.addEventListener("change", function () {
+      const person = people.find((p) => p.id === selectedPersonId);
+      const prevCur = person ? person.currency : "";
+      handleHeaderEdit();
+      if (person && prevCur !== headerCurrency.value) {
+        logActivity(person.id, person.name, `تغيير العملة: من ${prevCur} إلى ${headerCurrency.value}`);
+      }
+    });
+    headerInstallment.addEventListener("input", handleHeaderEdit);
+    headerPayment.addEventListener("input", handleHeaderEdit);
+
+    function handleTableInput(event) {
+      const input = event.target.closest(".cell-input");
+      if (!input || selectedPersonId === null) return;
+      const person = people.find((p) => p.id === selectedPersonId);
+      if (!person) return;
+
+      const currentPage = person.pages[activePageIndex];
+      const rowIndex = Number(input.getAttribute("data-row"));
+      const field = input.getAttribute("data-field");
+      if (!currentPage.rows[rowIndex]) {
+        currentPage.rows[rowIndex] = { week: "", date: "", amount: "" };
+      }
+      currentPage.rows[rowIndex][field] = input.value;
+      if (field === "amount") {
+        updateTotalsUI(person);
+      }
+      savePeople();
+    }
+
+    function handleLockToggle(event) {
+      if (selectedPersonId === null) return;
+      const person = people.find((p) => p.id === selectedPersonId);
+      if (!person) return;
+      const currentPage = person.pages[activePageIndex];
+
+      const delBtn = event.target.closest(".del-row-btn");
+      if (delBtn) {
+        const rowIndex = Number(delBtn.getAttribute("data-del-row"));
+        const oldAmt = currentPage.rows[rowIndex]?.amount || "—";
+        currentPage.rows[rowIndex] = { week: "", date: "", amount: "", locked: false };
+        logActivity(person.id, person.name, `حذف سطر رقم ${activePageIndex * TOTAL_ROWS + rowIndex + 1} (المبلغ: ${oldAmt})`);
+        savePeople();
+        renderPersonDetail(selectedPersonId, activePageIndex);
+        return;
+      }
+
+      const btn = event.target.closest(".lock-btn");
+      if (!btn) return;
+      const rowIndex = Number(btn.getAttribute("data-lock-row"));
+      if (!currentPage.rows[rowIndex]) {
+        currentPage.rows[rowIndex] = { week: "", date: "", amount: "", locked: false };
+      }
+      currentPage.rows[rowIndex].locked = !Boolean(currentPage.rows[rowIndex].locked);
+      savePeople();
+      renderPersonDetail(selectedPersonId, activePageIndex);
+    }
+
+    function handleTableFocusIn(event) {
+      const input = event.target.closest(".cell-input");
+      if (input) {
+        input.dataset.prevVal = input.value.trim();
+      }
+    }
+
+    function handleTableChange(event) {
+      const input = event.target.closest(".cell-input");
+      if (!input || selectedPersonId === null) return;
+      const person = people.find((p) => p.id === selectedPersonId);
+      if (!person) return;
+
+      const prev = input.dataset.prevVal ?? "";
+      const curr = input.value.trim();
+      if (curr === prev) return;
+
+      const rowIndex = Number(input.getAttribute("data-row"));
+      const field = input.getAttribute("data-field");
+      const fieldAr = field === "amount" ? "المبلغ" : field === "date" ? "التاريخ" : "الأسبوع";
+      const seq = activePageIndex * TOTAL_ROWS + rowIndex + 1;
+
+      if (!curr && prev) {
+        logActivity(person.id, person.name, `مسح ${fieldAr} في سطر ${seq} (كان: «${prev}»)`);
+      } else {
+        logActivity(person.id, person.name, `تعديل ${fieldAr} في سطر ${seq}: من «${prev || "فارغ"}» إلى «${curr}»`);
+      }
+      input.dataset.prevVal = curr;
+    }
+
+    rightRowsBody.addEventListener("input", handleTableInput);
+    leftRowsBody.addEventListener("input", handleTableInput);
+    rightRowsBody.addEventListener("focusin", handleTableFocusIn);
+    leftRowsBody.addEventListener("focusin", handleTableFocusIn);
+    rightRowsBody.addEventListener("change", handleTableChange);
+    leftRowsBody.addEventListener("change", handleTableChange);
+    rightRowsBody.addEventListener("click", handleLockToggle);
+    leftRowsBody.addEventListener("click", handleLockToggle);
+
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && selectedPersonId !== null) {
+        setQuickEntryDefaults(true);
+      }
+    });
+
+    undoBtn.addEventListener("click", function () {
+      if (selectedPersonId === null) {
+        if (listUndoStack.length === 0) return;
+        const op = listUndoStack.pop();
+        if (op.type === "delete_person") {
+          const insertIdx = Math.min(op.index, people.length);
+          people.splice(insertIdx, 0, normalizePersonRecord(op.person));
+          listRedoStack.push({ type: "delete_person", person: op.person, index: insertIdx });
+          logActivity(op.person.id, op.person.name, "تراجع عن حذف الشخص");
+        } else if (op.type === "add_person") {
+          const idx = people.findIndex((p) => p.id === op.personId);
+          if (idx !== -1) {
+            const removed = people.splice(idx, 1)[0];
+            listRedoStack.push({ type: "add_person_restore", person: removed, index: idx });
+            logActivity(removed.id, removed.name, "تراجع عن إضافة الشخص");
+          }
+        } else if (op.type === "replace_all") {
+          const curPeople = JSON.parse(JSON.stringify(people));
+          people = op.prevPeople.map(normalizePersonRecord);
+          listRedoStack.push({ type: "replace_all", prevPeople: curPeople });
+          logActivity("general", "النسخ الاحتياطي", "تراجع عن استعادة النسخة");
+        }
+        updateUndoRedoUI();
+        persistPeopleOnly();
+        renderPeopleList();
+      } else {
+        const key = String(selectedPersonId);
+        const uStack = personUndoStacks[key] || [];
+        if (uStack.length === 0) return;
+        const prevSnap = uStack.pop();
+        personRedoStacks[key] = personRedoStacks[key] || [];
+        personRedoStacks[key].push(personLastSnapshots[key]);
+        personLastSnapshots[key] = prevSnap;
+        const restoredPerson = normalizePersonRecord(JSON.parse(prevSnap));
+        const pIdx = people.findIndex((p) => p.id === selectedPersonId);
+        if (pIdx !== -1) people[pIdx] = restoredPerson;
+        logActivity(restoredPerson.id, restoredPerson.name, "تراجع عن تعديل داخل الدفتر");
+        persistPeopleOnly();
+        renderPersonDetail(selectedPersonId, Math.min(activePageIndex, restoredPerson.pages.length - 1));
+      }
+    });
+
+    redoBtn.addEventListener("click", function () {
+      if (selectedPersonId === null) {
+        if (listRedoStack.length === 0) return;
+        const op = listRedoStack.pop();
+        if (op.type === "delete_person") {
+          const idx = people.findIndex((p) => p.id === op.person.id);
+          if (idx !== -1) {
+            const removed = people.splice(idx, 1)[0];
+            listUndoStack.push({ type: "delete_person", person: removed, index: idx });
+            logActivity(removed.id, removed.name, "إعادة حذف الشخص");
+          }
+        } else if (op.type === "add_person_restore") {
+          const insertIdx = Math.min(op.index, people.length);
+          people.splice(insertIdx, 0, normalizePersonRecord(op.person));
+          listUndoStack.push({ type: "add_person", personId: op.person.id });
+          logActivity(op.person.id, op.person.name, "إعادة إضافة الشخص");
+        } else if (op.type === "replace_all") {
+          const curPeople = JSON.parse(JSON.stringify(people));
+          people = op.prevPeople.map(normalizePersonRecord);
+          listUndoStack.push({ type: "replace_all", prevPeople: curPeople });
+        }
+        updateUndoRedoUI();
+        persistPeopleOnly();
+        renderPeopleList();
+      } else {
+        const key = String(selectedPersonId);
+        const rStack = personRedoStacks[key] || [];
+        if (rStack.length === 0) return;
+        const nextSnap = rStack.pop();
+        personUndoStacks[key] = personUndoStacks[key] || [];
+        personUndoStacks[key].push(personLastSnapshots[key]);
+        personLastSnapshots[key] = nextSnap;
+        const restoredPerson = normalizePersonRecord(JSON.parse(nextSnap));
+        const pIdx = people.findIndex((p) => p.id === selectedPersonId);
+        if (pIdx !== -1) people[pIdx] = restoredPerson;
+        logActivity(restoredPerson.id, restoredPerson.name, "إعادة تعديل داخل الدفتر");
+        persistPeopleOnly();
+        renderPersonDetail(selectedPersonId, Math.min(activePageIndex, restoredPerson.pages.length - 1));
+      }
+    });
+
+    function renderActivityLog() {
+      if (activityLog.length === 0) {
+        activityBackBtn.classList.add("hidden");
+        activityLogTitle.textContent = "سجل التغييرات";
+        activityLogList.innerHTML = '<div class="empty-msg">لا توجد تغييرات مسجّلة بعد.</div>';
+        return;
+      }
+
+      if (selectedActivityPersonKey === null) {
+        activityBackBtn.classList.add("hidden");
+        activityLogTitle.textContent = "سجل التغييرات (اضغط على أي اسم لعرض إجراءاته)";
+        const grouped = new Map();
+        for (const entry of activityLog) {
+          if (!grouped.has(entry.personKey)) {
+            grouped.set(entry.personKey, {
+              personKey: entry.personKey,
+              personName: entry.personName,
+              count: 0,
+              lastTime: entry.time,
+              lastAction: entry.action
+            });
+          }
+          grouped.get(entry.personKey).count++;
+        }
+        activityLogList.innerHTML = Array.from(grouped.values())
+          .map(
+            (g) => `
+            <button type="button" class="activity-person-btn" data-act-key="${escapeHtml(g.personKey)}">
+              <span>${escapeHtml(g.personName)} <small style="color:var(--muted);font-weight:600;">(${g.count} إجراء)</small></span>
+              <span class="activity-time">${escapeHtml(g.lastTime)} ←</span>
+            </button>
+          `
+          )
+          .join("");
+      } else {
+        activityBackBtn.classList.remove("hidden");
+        const items = activityLog.filter((e) => e.personKey === selectedActivityPersonKey);
+        const pName = items[0]?.personName || "السجل";
+        activityLogTitle.textContent = `سجل إجراءات: ${pName}`;
+        activityLogList.innerHTML = items
+          .map(
+            (item) => `
+            <div class="activity-item">
+              <span>${escapeHtml(item.action)}</span>
+              <span class="activity-time">${escapeHtml(item.time)}</span>
+            </div>
+          `
+          )
+          .join("");
+      }
+    }
+
+    openActivityLogBtn.addEventListener("click", function () {
+      activityLogPanel.classList.toggle("hidden");
+      if (!activityLogPanel.classList.contains("hidden")) {
+        selectedActivityPersonKey = null;
+        renderActivityLog();
+      }
+    });
+
+    closeActivityLogBtn.addEventListener("click", function () {
+      activityLogPanel.classList.add("hidden");
+    });
+
+    activityBackBtn.addEventListener("click", function () {
+      selectedActivityPersonKey = null;
+      renderActivityLog();
+    });
+
+    clearActivityLogBtn.addEventListener("click", function () {
+      activityLog = [];
+      selectedActivityPersonKey = null;
+      try {
+        localStorage.removeItem("debt_ledger_activity_log_v1");
+      } catch (e) {}
+      renderActivityLog();
+    });
+
+    activityLogList.addEventListener("click", function (event) {
+      const btn = event.target.closest(".activity-person-btn");
+      if (!btn) return;
+      selectedActivityPersonKey = btn.getAttribute("data-act-key");
+      renderActivityLog();
+    });
+
+    function renderPrintChecklist() {
+      printChecklist.innerHTML = people
+        .map(
+          (p) => `
+          <label class="print-check-item">
+            <input type="checkbox" class="print-person-checkbox" value="${p.id}" checked />
+            <span>${escapeHtml(p.name)}</span>
+          </label>
+        `
+        )
+        .join("");
+    }
+
+    function executeCustomPrint(targetPeople) {
+      if (!targetPeople || targetPeople.length === 0) {
+        printStatusMsg.textContent = "اختر اسماً واحداً على الأقل للطباعة.";
+        return;
+      }
+
+      printArea.innerHTML = targetPeople
+        .map((person) => {
+          const { request, paid, remaining } = computePersonTotals(person);
+          const cur = person.currency || "دينار";
+          const filledRows = [];
+          let seq = 1;
+          for (const pg of person.pages || []) {
+            for (const row of pg.rows || []) {
+              if (isRowFilled(row)) {
+                filledRows.push({ seq, ...row });
+                seq++;
+              }
+            }
+          }
+          const rowsHtml =
+            filledRows.length > 0
+              ? filledRows
+                  .map(
+                    (r) => `
+                <tr>
+                  <td>${r.seq}</td>
+                  <td>${escapeHtml(r.week)}</td>
+                  <td>${escapeHtml(r.date)}</td>
+                  <td>${escapeHtml(r.amount)}</td>
+                </tr>`
+                  )
+                  .join("")
+              : '<tr><td colspan="4">لا توجد دفعات مسجّلة</td></tr>';
+
+          return `
+            <div class="print-person-sheet">
+              <div class="print-person-header">
+                <div><strong>الاسم:</strong> ${escapeHtml(person.name)}</div>
+                <div><strong>الطلب:</strong> ${escapeHtml(formatMoney(request, cur))}</div>
+                <div><strong>القصد:</strong> ${escapeHtml(person.installment || "—")}</div>
+                <div><strong>التسديد:</strong> ${escapeHtml(person.payment || "—")}</div>
+              </div>
+              <table class="print-person-table">
+                <thead>
+                  <tr><th>ت</th><th>الأسبوع</th><th>التاريخ</th><th>المبلغ</th></tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+              <div class="print-person-totals">
+                <span>إجمالي الطلب: ${escapeHtml(formatMoney(request, cur))}</span>
+                <span>إجمالي المسدّد: ${escapeHtml(formatMoney(paid, cur))}</span>
+                <span>المتبقي: ${remaining <= 0 ? "مسدّد بالكامل ✓" : escapeHtml(formatMoney(remaining, cur))}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      document.body.classList.add("printing-custom");
+      try {
+        window.print();
+      } catch (e) {}
+      printStatusMsg.textContent = `تم تجهيز تقرير (${targetPeople.length}) للطباعة / PDF ✓ (إذا لم تفتح نافذة الطباعة هنا، افتح الملف في Chrome أو Safari)`;
+      setTimeout(() => {
+        document.body.classList.remove("printing-custom");
+      }, 1000);
+    }
+
+    openPrintPanelBtn.addEventListener("click", function () {
+      printOptionsPanel.classList.toggle("hidden");
+      if (!printOptionsPanel.classList.contains("hidden")) {
+        renderPrintChecklist();
+        printStatusMsg.textContent = "";
+      }
+    });
+
+    closePrintPanelBtn.addEventListener("click", function () {
+      printOptionsPanel.classList.add("hidden");
+    });
+
+    toggleSelectPrintBtn.addEventListener("click", function () {
+      printSelectSection.classList.toggle("hidden");
+      if (!printSelectSection.classList.contains("hidden")) {
+        renderPrintChecklist();
+      }
+    });
+
+    printAllBtn.addEventListener("click", function () {
+      executeCustomPrint(people);
+    });
+
+    printSelectedBtn.addEventListener("click", function () {
+      const checkedIds = Array.from(document.querySelectorAll(".print-person-checkbox:checked")).map((cb) =>
+        Number(cb.value)
+      );
+      const selected = people.filter((p) => checkedIds.includes(p.id));
+      executeCustomPrint(selected);
+    });
+
+    updateUndoRedoUI();
+    renderPeopleList();
+  </script>
+</body>
+</html>
