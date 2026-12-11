@@ -1004,6 +1004,25 @@
       cursor: pointer;
     }
 
+    .report-preview-box {
+      margin-top: 12px;
+      border-top: 1.5px solid #cbd5e1;
+      padding-top: 12px;
+    }
+
+    .report-preview-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .report-preview-content {
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
     .print-area {
       display: none;
     }
@@ -1215,6 +1234,14 @@
         <button type="button" id="printSelectedBtn" class="btn-primary">طباعة / PDF للأسماء المحددة</button>
       </div>
       <span id="printStatusMsg" class="backup-status" aria-live="polite" style="display:block; margin-top:8px;"></span>
+      <div id="reportPreviewBox" class="report-preview-box hidden">
+        <div class="report-preview-actions">
+          <button type="button" id="copyFullReportBtn" class="btn-primary">نسخ التقرير كاملاً</button>
+          <button type="button" id="shareFullReportBtn" class="btn-outline">مشاركة التقرير</button>
+          <button type="button" id="browserPrintBtn" class="btn-outline">طباعة (للمتصفح)</button>
+        </div>
+        <div id="reportPreviewContent" class="report-preview-content"></div>
+      </div>
     </div>
 
     <!-- الشاشة الأولى: قائمة أسماء الأشخاص + البحث + إضافة/حذف + نسخ احتياطي -->
@@ -1719,6 +1746,12 @@
     const closePrintPanelBtn = document.getElementById("closePrintPanelBtn");
     const printStatusMsg = document.getElementById("printStatusMsg");
     const printArea = document.getElementById("printArea");
+    const reportPreviewBox = document.getElementById("reportPreviewBox");
+    const reportPreviewContent = document.getElementById("reportPreviewContent");
+    const copyFullReportBtn = document.getElementById("copyFullReportBtn");
+    const shareFullReportBtn = document.getElementById("shareFullReportBtn");
+    const browserPrintBtn = document.getElementById("browserPrintBtn");
+    let lastGeneratedReportText = "";
 
     const peopleView = document.getElementById("peopleView");
     const detailView = document.getElementById("detailView");
@@ -2012,8 +2045,8 @@
       event.preventDefault();
       const name = document.getElementById("newPersonName").value.trim();
       const requestDisplay = document.getElementById("newPersonRequest").value.trim();
-      const requestAmount = parseAmountNumber(requestDisplay, currency);
       const currency = document.getElementById("newPersonCurrency").value;
+      const requestAmount = parseAmountNumber(requestDisplay, currency);
       const installment = document.getElementById("newPersonInstallment").value.trim();
       const payment = document.getElementById("newPersonPayment").value.trim();
       if (!name) return;
@@ -2318,9 +2351,9 @@
       if (editedName) {
         person.name = editedName;
       }
+      person.currency = headerCurrency.value;
       person.requestDisplay = headerRequest.value.trim();
       person.requestAmount = parseAmountNumber(person.requestDisplay, person.currency || "دينار");
-      person.currency = headerCurrency.value;
       person.installment = headerInstallment.value.trim();
       person.payment = headerPayment.value.trim();
       updateTotalsUI(person);
@@ -2651,7 +2684,8 @@
         return;
       }
 
-      printArea.innerHTML = targetPeople
+      const textBlocks = [];
+      const sheetsHtml = targetPeople
         .map((person) => {
           const { request, paid, remaining } = computePersonTotals(person);
           const cur = person.currency || "دينار";
@@ -2665,6 +2699,21 @@
               }
             }
           }
+
+          const paymentTextLines =
+            filledRows.length > 0
+              ? filledRows.map((r) => `${r.seq}. ${[r.week, r.date].filter(Boolean).join(" ")}: ${r.amount}`)
+              : ["لا توجد دفعات مسجّلة"];
+
+          textBlocks.push([
+            `الاسم: ${person.name}`,
+            `الطلب: ${formatMoney(request, cur)} | القصد: ${person.installment || "—"} | التسديد: ${person.payment || "—"}`,
+            "الدفعات:",
+            ...paymentTextLines,
+            `إجمالي المسدّد: ${formatMoney(paid, cur)}`,
+            `المتبقي: ${remaining <= 0 ? "مسدّد بالكامل ✓" : formatMoney(remaining, cur)}`
+          ].join("\n"));
+
           const rowsHtml =
             filledRows.length > 0
               ? filledRows
@@ -2704,14 +2753,11 @@
         })
         .join("");
 
-      document.body.classList.add("printing-custom");
-      try {
-        window.print();
-      } catch (e) {}
-      printStatusMsg.textContent = `تم تجهيز تقرير (${targetPeople.length}) للطباعة / PDF ✓ (إذا لم تفتح نافذة الطباعة هنا، افتح الملف في Chrome أو Safari)`;
-      setTimeout(() => {
-        document.body.classList.remove("printing-custom");
-      }, 1000);
+      lastGeneratedReportText = textBlocks.join("\n\n====================\n\n");
+      printArea.innerHTML = sheetsHtml;
+      reportPreviewContent.innerHTML = sheetsHtml;
+      reportPreviewBox.classList.remove("hidden");
+      printStatusMsg.textContent = `تم تجهيز تقرير (${targetPeople.length}) بالأسفل ✓ يمكنك نسخه أو مشاركته أو طباعته.`;
     }
 
     openPrintPanelBtn.addEventListener("click", function () {
@@ -2743,6 +2789,44 @@
       );
       const selected = people.filter((p) => checkedIds.includes(p.id));
       executeCustomPrint(selected);
+    });
+
+    copyFullReportBtn.addEventListener("click", function () {
+      if (!lastGeneratedReportText) return;
+      copyTextSafely(lastGeneratedReportText, function () {
+        copyFullReportBtn.textContent = "✓ تم نسخ التقرير";
+        setTimeout(() => {
+          copyFullReportBtn.textContent = "نسخ التقرير كاملاً";
+        }, 1600);
+      });
+    });
+
+    shareFullReportBtn.addEventListener("click", function () {
+      if (!lastGeneratedReportText) return;
+      if (navigator.share) {
+        navigator.share({
+          title: "تقرير سجل الديون",
+          text: lastGeneratedReportText
+        }).catch(() => {
+          copyTextSafely(lastGeneratedReportText, function () {
+            printStatusMsg.textContent = "تم نسخ التقرير! الصقه في واتساب أو الملاحظات ✓";
+          });
+        });
+      } else {
+        copyTextSafely(lastGeneratedReportText, function () {
+          printStatusMsg.textContent = "تم نسخ التقرير! الصقه في واتساب أو الملاحظات ✓";
+        });
+      }
+    });
+
+    browserPrintBtn.addEventListener("click", function () {
+      document.body.classList.add("printing-custom");
+      try {
+        window.print();
+      } catch (e) {}
+      setTimeout(() => {
+        document.body.classList.remove("printing-custom");
+      }, 1000);
     });
 
     updateUndoRedoUI();
